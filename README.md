@@ -38,11 +38,15 @@ To try the extension without building it:
 1. Open `edge://extensions` (or `chrome://extensions`) and turn on *Developer mode*.
 2. Click *Load unpacked* and choose the repository folder.
 
+`manifest.json` contains the `key` of the original Chrome Web Store extension, so the unpacked extension gets the same ID, `klfojgipmkdgfmikjfdhhkjlfeboaoij`.
+The browser keeps extension data by ID, so this version can see the profiles and site settings of the store version 2.0.8.
+Back up the settings first. Two extensions with the same ID cannot be installed at the same time.
+
 To create the ZIP file for Microsoft Edge Add-ons or the Chrome Web Store:
 
     python3 build.py
 
-The archive is written to `build/passwordgen-<version>.zip`, with the version from `manifest.json`.
+The archive is written to `build/passwordgen-<version>.zip`, with the version from `manifest.json` and without `key`, because a store assigns its own ID.
 Increase that version before each upload.
 
 Storage of the master password depends on the setting on the options page:

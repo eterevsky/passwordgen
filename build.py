@@ -41,6 +41,20 @@ def extension_files():
   return manifest['version'], sorted(files)
 
 
+def store_manifest():
+  """manifest.json without "key".
+
+  The key in the repository gives an unpacked copy the ID of the original
+  Chrome Web Store extension (klfojgipmkdgfmikjfdhhkjlfeboaoij), so it keeps
+  that extension's settings. A store assigns its own ID and key, so the
+  uploaded package must not carry this one.
+  """
+  with open(os.path.join(ROOT, 'manifest.json'), encoding='utf-8') as f:
+    manifest = json.load(f)
+  manifest.pop('key', None)
+  return json.dumps(manifest, indent=2) + '\n'
+
+
 def main():
   version, files = extension_files()
   build_dir = os.path.join(ROOT, 'build')
@@ -48,7 +62,10 @@ def main():
   zip_path = os.path.join(build_dir, 'passwordgen-%s.zip' % version)
   with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
     for path in files:
-      zf.write(os.path.join(ROOT, path), path)
+      if path == 'manifest.json':
+        zf.writestr(path, store_manifest())
+      else:
+        zf.write(os.path.join(ROOT, path), path)
   print('Wrote %s (%d files)' % (os.path.relpath(zip_path, ROOT), len(files)))
   for path in files:
     print('  ' + path)
