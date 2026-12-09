@@ -52,7 +52,6 @@ function onProfilesReady() {
   setPasswordStorage();
   populateProfiles();
   selectProfile(profiles.getLastUsed());
-  adjustWindowSize(600);
 }
 
 function setPasswordStorage() {
@@ -249,7 +248,7 @@ function selectProfile(profileId) {
 function deleteProfile(profileId) {
   var name = profiles.getName(profileId);
 
-  if (CONF === 'app' || confirm('Delete the profile "' + name + '"?')) {
+  if (confirm('Delete the profile "' + name + '"?')) {
     profiles.deleteProfile(profileId);
     populateProfiles();
     if (profileId === selectedProfileId) {
