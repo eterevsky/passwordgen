@@ -127,6 +127,20 @@ input[type="password"], input[type="text"] {
 
 /* options.html */
 
+.web .extension-only,
+.extension .web-only {
+  display: none;
+}
+
+.storage-help ul {
+  margin-top: 0;
+  padding-left: 20px;
+}
+
+#backup-status.error {
+  color: #b00020;
+}
+
 h2 {
   margin-bottom: 0.5em;
 }

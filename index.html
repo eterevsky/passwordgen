@@ -54,7 +54,8 @@
     <h2>Features</h2>
 
     <ul>
-      <li>SHA256, SHA1 and MD5 can be used as hash function.</li>
+      <li>PBKDF2-SHA256 (recommended, deliberately slow), SHA256, SHA1 and MD5
+      can be used as hash function.</li>
       <li>There is an option to make sure the password contains at least one
       symbol of each type (upper/lower case letters, digits, punctuation).</li>
       <li>Several profiles can be created with different settings and master
@@ -67,6 +68,8 @@
       fact it is hosted on <a href="http://pages.github.com/">GitHub Pages</a>,
       that allow only static content.</li>
       <li>Remember profile used for each domain.</li>
+      <li>Export and import of profiles and site settings, optionally encrypted
+      with a passphrase. The master password is never exported.</li>
     </ul>
 
     <h2>Frequently Asked Questions</h2>
@@ -91,8 +94,10 @@
 
       <dt>Wouldn't using <a href="http://en.wikipedia.org/wiki/Hash-based_message_authentication_code">HMAC</a>
       to generate passwords be more secure?</dt>
-      <dd>In most cases using HMAC will not make much difference for generating
-      passwords. Still, HMAC will be implemented in Password Generator soon.</dd>
+      <dd>Choose PBKDF2-SHA256 in a profile's settings. It is based on HMAC and
+      is deliberately slow: if one website leaks your password, guessing the
+      master password from it is about 600,000 times harder than with a single
+      SHA256 hash.</dd>
 
       <dt>Where to send bug reports and feature requests?</dt>
       <dd>If you have a GitHub account, please create an issue

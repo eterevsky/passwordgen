@@ -131,13 +131,51 @@ function onPasswordChange() {
   generatePassword();
 }
 
+var generationCounter = 0;
+var generationTimer = null;
+
+/**
+ * Shows the password for the current domain, profile and master password.
+ * Fast hash functions are computed at once. PBKDF2 takes a noticeable fraction
+ * of a second, so it waits until the user stops typing, and a result that
+ * arrives after newer input is discarded.
+ */
 function generatePassword() {
   var password = document.getElementById('password').value;
   var profileId = getProfile();
   var domain = document.getElementById('domain').value;
+  var profile = profiles.get(profileId);
+  var field = document.getElementById('generated-password');
+  var counter = ++generationCounter;
+  clearTimeout(generationTimer);
 
-  document.getElementById('generated-password').value =
-      generate(profileId, domain, password);
+  if (!profile || !isSlowHash(profile['hash'])) {
+    field.placeholder = '';
+    field.value = generate(profileId, domain, password);
+    return;
+  }
+
+  profiles.setPassword(profileId, password);
+  field.value = '';
+  field.placeholder = password ? 'Generating\u2026' : '';
+  if (!password)
+    return;
+
+  generationTimer = setTimeout(function() {
+    pbkdf2Password(password, domain, profile['char-custom'], profile['length'],
+                   profile['char-mix'] ? characterSets(profile) : null)
+        .then(function(result) {
+          if (counter !== generationCounter)
+            return;
+          field.placeholder = '';
+          field.value = result;
+        }, function(error) {
+          if (counter !== generationCounter)
+            return;
+          console.error(error);
+          field.placeholder = String(error.message || error);
+        });
+  }, 300);
 }
 
 /**
@@ -203,6 +241,23 @@ function checkAllCharacterTypes(s, sets) {
   return true;
 }
 
+/**
+ * @param {Object} profile
+ * @return {Array.<string>} The character types selected in the profile.
+ */
+function characterSets(profile) {
+  var sets = [];
+  if (profile['char-upper'])
+    sets.push(SYMBOL_SETS['upper']);
+  if (profile['char-lower'])
+    sets.push(SYMBOL_SETS['lower']);
+  if (profile['char-digits'])
+    sets.push(SYMBOL_SETS['digits']);
+  if (profile['char-symbols'])
+    sets.push(SYMBOL_SETS['symbols']);
+  return sets;
+}
+
 function generate(profileId, domain, password) {
   profiles.setPassword(profileId, password);
   var profile = profiles.get(profileId);
@@ -246,15 +301,7 @@ function generate(profileId, domain, password) {
   generatedPassword = generatedPassword.substring(0, length);
 
   if (profile['char-mix']) {
-    var sets = [];
-    if (profile['char-upper'])
-      sets.push(SYMBOL_SETS['upper']);
-    if (profile['char-lower'])
-      sets.push(SYMBOL_SETS['lower']);
-    if (profile['char-digits'])
-      sets.push(SYMBOL_SETS['digits']);
-    if (profile['char-symbols'])
-      sets.push(SYMBOL_SETS['symbols']);
+    var sets = characterSets(profile);
 
     if (!checkAllCharacterTypes(generatedPassword, sets)) {
       var hash = hashFunctionRStr(password + domain);

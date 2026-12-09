@@ -98,6 +98,9 @@ function fillPasswordFields(pass) {
 
 Popup.prototype.insert_ = function() {
   var genPassword = document.getElementById('generated-password').value;
+  // Empty while PBKDF2 is still computing: do not clear the page's fields.
+  if (!genPassword)
+    return;
   if (this.tabId_ !== null) {
     chrome.scripting.executeScript({
       'target': {'tabId': this.tabId_, 'allFrames': true},
