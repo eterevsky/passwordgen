@@ -4,10 +4,6 @@ body {
   font-size: 14px;
 }
 
-body.app {
-  padding-top: 15px;
-}
-
 .hidden {
   display: none;
 }
@@ -17,8 +13,7 @@ body.app {
   margin: 0px auto;
 }
 
-.extension h1,
-.app h1 {
+.extension h1 {
   display: none;
 }
 
@@ -27,8 +22,7 @@ body.app {
   margin-bottom: 0;
 }
 
-.extension .menu,
-.app .menu {
+.extension .menu {
   display: none;
 }
 
@@ -120,14 +114,12 @@ input[type="password"], input[type="text"] {
   display: none;
 }
 
-.app #button-insert,
 .web #button-insert,
 .web #button-options,
 .web #button-copy {
   display: none;
 }
 
-.app #button-select,
 .extension #button-select,
 .android #button-select {
   display: none;
@@ -222,8 +214,7 @@ h3 {
 
 
 
-.web #generate-form,
-.app #generate-form {
+.web #generate-form {
   font-size: 120%;
   max-width: 400px;
   margin: 0px auto;

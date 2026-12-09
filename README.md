@@ -30,13 +30,30 @@ And here's the extension options page:
 How to build
 ------------
 
-Both website and extension versions work directly from the repository, but it is also possible to create an extension ZIP-file. To do it, first pull the repository with the submodules:
+The extension uses Manifest V3 and runs in Microsoft Edge and Chrome (version 102 or later).
+Both the website and the extension work directly from the repository.
 
-    git pull --recurse-submodules https://github.com/eterevsky/passwordgen.git
+To try the extension without building it:
 
-Then run the build script:
+1. Open `edge://extensions` (or `chrome://extensions`) and turn on *Developer mode*.
+2. Click *Load unpacked* and choose the repository folder.
+
+To create the ZIP file for Microsoft Edge Add-ons or the Chrome Web Store:
 
     python3 build.py
+
+The archive is written to `build/passwordgen-<version>.zip`, with the version from `manifest.json`.
+Increase that version before each upload.
+
+Storage of the master password depends on the setting on the options page:
+
+| Setting | Where the master password is kept |
+|---|---|
+| Do not store | Only in the open popup |
+| In memory (default) | `chrome.storage.session`: in memory until the browser is closed |
+| Permanent | `chrome.storage.local`: unencrypted on disk (not recommended) |
+
+Profile settings (not the master password) are kept in `chrome.storage.sync`.
 
 <a name="todo">
 TODO

@@ -1,57 +1,58 @@
+#!/usr/bin/env python3
+"""Package the browser extension into build/passwordgen-<version>.zip.
+
+The ZIP is what gets uploaded to Microsoft Edge Add-ons (Partner Center) or
+the Chrome Web Store. For local testing no build is needed: load the
+repository folder as an unpacked extension.
+
+Usage: python3 build.py
+"""
+
+import json
 import os
+import re
+import zipfile
 
-from builder import File
-import builder
-import builder.chrome_app as chrome_app
-import builder.html as html
-import builder.js as js
-import builder.util as util
-
-FILES = ['css/main.css',
-         'css/narrow.css',
-         'css/wide.css']
-
-def do_compile(source_dir, app_builder):
-  """Compile the javascript files in background page and HTMLs."""
-  compiler = js.get_compiler()
-  if compiler.name == 'closure':
-    compiler.compilation_level = 'ADVANCED_OPTIMIZATIONS'
-
-  background_js = app_builder.get_background_js()
-  background_comp = compiler.compile(list(map(File, background_js)))
-  app_builder.copy_file(background_comp, 'js/background.js')
-  app_builder.replace_background_js(background_js, 'js/background.js')
-
-  for html_path in ('generate.html', 'options.html'):
-    html_file = File(html_path)
-    js_paths = html.extract_local_js(html_file)
-    js_files = [File(js_path) for js_path in js_paths]
-    js_compiled = compiler.compile(js_files)
-    js_comp_path = 'js/' + html_path.replace('html', 'js')
-    app_builder.copy_file(js_compiled, js_comp_path)
-    html_temp = html.replace_js(html_file, js_paths, js_comp_path)
-    app_builder.add_html_file(html_temp, html_path, add_js=False)
+ROOT = os.path.dirname(os.path.abspath(__file__))
 
 
-@builder.action
-def dist(source_dir : File, base_build_path, compile_js=False):
-  """Create a distribution in a directory and an archive."""
-  _, short_name = chrome_app.get_name_from_manifest(source_dir)
-  build_path = util.get_build_path_with_version(
-      source_dir, base_build_path, short_name, default_branch='gh-pages')
-  app_builder = chrome_app.Builder(source_dir, build_path,
-                                   add_js=(not compile_js))
-  app_builder.set_version(util.get_version_from_git(source_dir))
-  app_builder.add_static_files(FILES)
+def html_resources(html_path):
+  """Local scripts and stylesheets referenced by an HTML page."""
+  with open(os.path.join(ROOT, html_path), encoding='utf-8') as f:
+    html = f.read()
+  refs = re.findall(r'<(?:script|link)[^>]+(?:src|href)="([^":]+)"', html)
+  return [ref for ref in refs if not ref.startswith('//')]
 
-  if compile_js:
-    do_compile(source_dir, app_builder)
-  else:
-    app_builder.add_html_file(File('generate.html'), 'generate.html', add_js=True)
-    app_builder.add_html_file(File('options.html'), 'options.html', add_js=True)
 
-  return app_builder.build()
+def extension_files():
+  with open(os.path.join(ROOT, 'manifest.json'), encoding='utf-8') as f:
+    manifest = json.load(f)
+
+  files = {'manifest.json', 'LICENSE'}
+  files.update(manifest['icons'].values())
+  files.update(manifest['action']['default_icon'].values())
+  for page in (manifest['action']['default_popup'], manifest['options_page']):
+    files.add(page)
+    files.update(html_resources(page))
+
+  missing = sorted(p for p in files if not os.path.isfile(os.path.join(ROOT, p)))
+  if missing:
+    raise SystemExit('Missing files referenced by the extension: %s' % missing)
+  return manifest['version'], sorted(files)
+
+
+def main():
+  version, files = extension_files()
+  build_dir = os.path.join(ROOT, 'build')
+  os.makedirs(build_dir, exist_ok=True)
+  zip_path = os.path.join(build_dir, 'passwordgen-%s.zip' % version)
+  with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
+    for path in files:
+      zf.write(os.path.join(ROOT, path), path)
+  print('Wrote %s (%d files)' % (os.path.relpath(zip_path, ROOT), len(files)))
+  for path in files:
+    print('  ' + path)
 
 
 if __name__ == '__main__':
-  builder.run(dist)
+  main()

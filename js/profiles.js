@@ -112,7 +112,7 @@ Profiles.prototype.initPasswords_ = function(type) {
     // storage.
     var items = [];
     for (var i = 0; i < this.ids_.length; i++) {
-      items.push('password-' + i);
+      items.push('password-' + this.ids_[i]);
     }
     this.passwords_.remove(items);
   }

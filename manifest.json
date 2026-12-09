@@ -1,7 +1,8 @@
 {
   "name": "Password Generator",
-  "version": "0.0",
-  "manifest_version": 2,
+  "version": "2.0.0",
+  "manifest_version": 3,
+  "minimum_chrome_version": "102",
   "description": "Generate passwords for websites based on one master password and their domains.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -15,8 +16,8 @@
     "192": "icons/icon-192.png",
     "256": "icons/icon-256.png"
   },
-  "permissions": ["activeTab", "storage"],
-  "browser_action": {
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": {
     "default_icon": {
       "16": "icons/icon-16.png",
       "19": "icons/icon-19.png",
@@ -26,9 +27,5 @@
     "default_title": "Password Generator",
     "default_popup": "generate.html"
   },
-  "options_page": "options.html",
-  "background": {
-    "scripts": ["js/storage.js"],
-    "persistent": true
-  }
+  "options_page": "options.html"
 }
