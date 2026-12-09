@@ -13,11 +13,6 @@ function init() {
   if (CONF === 'extension')
     popup = new Popup(domainSettings);
 
-  if (CONF === 'app') {
-    document.getElementById('button-options').addEventListener(
-        'click', openOptionsWindow);
-  }
-
   if (navigator.userAgent.match(/Android/i)) {
     // Make generated password field non-readonly on Android since otherwise
     // it's impossible to select its contents.
@@ -42,16 +37,6 @@ function profileListener(profileSetChanged) {
   } else {
     generatePassword();
   }
-}
-
-function openOptionsWindow() {
-  var options = {
-    frame: 'chrome',
-    width: 600,
-    height: 800
-  };
-
-  chrome.app.window.create('options.html', options);
 }
 
 function setupProfiles() {
@@ -85,8 +70,6 @@ function setupProfiles() {
   } else {
     document.getElementById('profile-block').classList.remove('hidden');
   }
-
-  adjustWindowSize(240);
 }
 
 function getProfile() {
@@ -113,7 +96,7 @@ function onProfileChange() {
 }
 
 function onDomainChange() {
-  var domain = document.getElementById('domain').value;;
+  var domain = document.getElementById('domain').value;
   domainSettings.get(domain, function(profileId1) {
     document.getElementById('profile-' + profileId1).checked = true;
     onProfileChange();
@@ -157,9 +140,26 @@ function generatePassword() {
       generate(profileId, domain, password);
 }
 
-function clipboard() {
-  document.getElementById('generated-password').select();
-  document.execCommand('copy');
+/**
+ * "Copy" button: copies the generated password to the clipboard.
+ * "Select" button (website on mobile): only selects the text, so that the user
+ * can copy it with the system menu.
+ * @param {Event} event
+ */
+function clipboard(event) {
+  var field = document.getElementById('generated-password');
+  field.select();
+
+  if (event && event.currentTarget &&
+      event.currentTarget.id === 'button-copy') {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(field.value).catch(function(error) {
+        console.error('Could not copy the password:', error);
+      });
+    } else {
+      document.execCommand('copy');
+    }
+  }
 
   var domain = document.getElementById('domain').value;
   var profileId = getProfile();
@@ -214,6 +214,8 @@ function generate(profileId, domain, password) {
 
   /** @type {function(string, string)} */
   var hashFunction;
+  /** @type {function(string): string} */
+  var hashFunctionRStr;
   switch (profile['hash']) {
     case 'md5':
       hashFunction = any_md5;

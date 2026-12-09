@@ -50,6 +50,7 @@ function domainFromURL(url, opt_tld, opt_children_tld, opt_not_tld) {
 function Popup(domainSettings) {
   this.domainSettings_ = domainSettings;
   this.tabDomain_ = null;
+  this.tabId_ = null;
   document.getElementById('button-options').addEventListener(
       'click', this.showOptions_.bind(this));
   document.getElementById('button-insert').addEventListener(
@@ -60,10 +61,11 @@ function Popup(domainSettings) {
 
 Popup.prototype.onActiveTabs_ = function(tabs) {
   if (tabs.length < 1) {
-    background.console.error('No active tabs!');
+    console.error('No active tabs!');
     return;
   }
   var tab = tabs[0];
+  this.tabId_ = tab.id;
   var url = tab.url;
   if (!url)
     return;
@@ -76,19 +78,35 @@ Popup.prototype.onActiveTabs_ = function(tabs) {
   });
 };
 
+/**
+ * Runs in the page (all frames) of the active tab. Must be self-contained:
+ * chrome.scripting serializes the function and passes the password as an
+ * argument, so no code is built from strings.
+ * @param {string} pass
+ */
+function fillPasswordFields(pass) {
+  var inputs = document.getElementsByTagName('input');
+  for (var i = 0; i < inputs.length; i++) {
+    var input = inputs[i];
+    if (input.type === 'password') {
+      input.value = pass;
+      input.dispatchEvent(new Event('input', {bubbles: true}));
+      input.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+  }
+}
+
 Popup.prototype.insert_ = function() {
   var genPassword = document.getElementById('generated-password').value;
-  chrome.tabs.executeScript({
-    'allFrames': true,
-    'code': 'var pass = "' + genPassword + '";' +
-            'var inputs = document.getElementsByTagName("input");' +
-            'for (var i = 0; i < inputs.length; i++) {' +
-              'var input = inputs[i];' +
-              'if (input.getAttribute("type") === "password") {' +
-                'input.value = pass;' +
-              '}' +
-            '}'
-  });
+  if (this.tabId_ !== null) {
+    chrome.scripting.executeScript({
+      'target': {'tabId': this.tabId_, 'allFrames': true},
+      'func': fillPasswordFields,
+      'args': [genPassword]
+    }).catch(function(error) {
+      console.error('Could not insert the password:', error);
+    });
+  }
 
   var domain = document.getElementById('domain').value;
   var profileId = getProfile();
@@ -97,9 +115,10 @@ Popup.prototype.insert_ = function() {
 };
 
 Popup.prototype.showOptions_ = function() {
-  chrome.tabs.create({'url': 'options.html'});
+  chrome.runtime.openOptionsPage();
 };
 
 if (typeof exports !== 'undefined') {
   exports.domainFromURL = domainFromURL;
+  exports.fillPasswordFields = fillPasswordFields;
 }

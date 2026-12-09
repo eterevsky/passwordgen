@@ -8,7 +8,7 @@
  * priority:
  *   'permanent' - chrome.storage.sync, localStorage
  *   'local'     - chrome.storage.local, localStorage
- *   'session'   - array in background page, sessionStorage
+ *   'session'   - chrome.storage.session, sessionStorage
  *   'memory'    - in-memory array
  *
  * Storage for each type is a singleton. The exposed interface of the storage
@@ -45,8 +45,12 @@ function getStorage(type) {
       break;
 
     case 'session':
-      if (BackgroundStorage.isAvailable()) {
-        implType = 'background';
+      // chrome.storage.session (Manifest V3) keeps data in memory until the
+      // browser is closed. It replaces the persistent background page that
+      // was used for this in Manifest V2.
+      if (typeof chrome !== 'undefined' && chrome.storage &&
+          chrome.storage.session) {
+        implType = 'chrome.storage.session';
       } else {
         implType = 'sessionStorage';
       }
@@ -78,12 +82,12 @@ function getStorage(type) {
       storage = new WebStorageWrapper(localStorage);
       break;
 
-    case 'sessionStorage':
-      storage = new WebStorageWrapper(sessionStorage);
+    case 'chrome.storage.session':
+      storage = new ChromeStorageWrapper(chrome.storage.session, 'session');
       break;
 
-    case 'background':
-      storage = new BackgroundStorage();
+    case 'sessionStorage':
+      storage = new WebStorageWrapper(sessionStorage);
       break;
 
     case 'memory':
@@ -231,8 +235,8 @@ ObjectStorage.prototype.fire_ = function(changes) {
 /**
  * @constructor
  * @implements {StorageInterface}
- * @param {Object} storage Either chrome.storage.local or chrome.storage.sync.
- * @param {string} areaName 'local' or 'sync'.
+ * @param {Object} storage chrome.storage.local, .sync or .session.
+ * @param {string} areaName 'local', 'sync' or 'session'.
  */
 function ChromeStorageWrapper(storage, areaName) {
   this.area_ = areaName;
@@ -380,53 +384,3 @@ if (typeof exports !== 'undefined') {
   exports.WebStorageWrapper = WebStorageWrapper;
 }
 
-
-/**
- * Store data in ObjectStorage created on the background page. For this to work
- * @constructor
- */
-function BackgroundStorage() {
-}
-
-/**
- * We can't synchronously check whether the background page contains Storage.
- */
-BackgroundStorage.isAvailable = function() {
-  if (!(typeof chrome !== 'undefined' &&
-        chrome.runtime &&
-        chrome.runtime.getBackgroundPage &&
-        chrome.runtime.getManifest))
-    return false;
-  var manifest = chrome.runtime.getManifest();
-  return manifest['app'] &&
-         manifest['app']['background'] &&
-         manifest['app']['background']['scripts'] ||  // <-- OR
-         manifest['background'] &&
-         manifest['background']['scripts'];
-};
-
-BackgroundStorage.prototype.isSynchronous = false;
-
-BackgroundStorage.prototype.get = function(keys, callback) {
-  chrome.runtime.getBackgroundPage(function(bg) {
-    bg.getStorage('memory').get(keys, callback);
-  }.bind(this));
-};
-
-BackgroundStorage.prototype.set = function(items, opt_callback) {
-  chrome.runtime.getBackgroundPage(function(bg) {
-    bg.getStorage('memory').set(items, opt_callback);
-  }.bind(this));
-};
-
-BackgroundStorage.prototype.remove = function(keys, opt_callback) {
-  chrome.runtime.getBackgroundPage(function(bg) {
-    bg.getStorage('memory').remove(keys, opt_callback);
-  }.bind(this));
-};
-
-BackgroundStorage.prototype.addListener = function(listener) {
-  chrome.runtime.getBackgroundPage(function(bg) {
-    bg.getStorage('memory').addListener(listener);
-  }.bind(this));
-};

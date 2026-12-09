@@ -1,10 +1,9 @@
 <!DOCTYPE html>
-<html manifest="manifest.appcache">
+<html>
 <head>
   <meta name="viewport" content="width=device-width">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" media="(max-width: 400px)" href="css/narrow.css">
-  <script src="js/analytics.js" type="text/javascript"></script>
   <script src="js/options.js" type="text/javascript"></script>
   <script src="js/profiles.js" type="text/javascript"></script>
   <script src="js/storage.js" type="text/javascript"></script>
@@ -27,10 +26,11 @@
     Do not store the master password<br>
     <input type="radio" name="password-storage" id="password-storage-memory"
            value="memory" checked="checked">
-    Store the master password in memory<br>
+    Store the master password in memory until the browser is closed<br>
     <input type="radio" name="password-storage" id="password-storage-permanent"
            value="permanent">
-    Store the master password in permanent storage<br>
+    Store the master password in permanent storage (not recommended: it is
+    saved unencrypted on this computer's disk)<br>
 
     <h2>Profiles</h2>
 
