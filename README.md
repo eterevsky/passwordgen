@@ -69,15 +69,17 @@ Backup and moving to a new version
 
 *Options → Backup* exports profiles and per-site settings to a JSON file, optionally encrypted with a passphrase (AES-256-GCM, key from PBKDF2-SHA256). The master password is never exported. *Import settings* replaces the current profiles and site settings.
 
-A version installed from a store or another folder has a different extension ID, so it does not see the settings of this one. To move settings from an older version that has no export button:
+This version has the same extension ID as the store version 2.0.8 (see *How to build*), so it normally sees that version's settings without an import.
+An extension with a different ID (for example one published to a store under a new ID) does not see them.
+Before replacing the store version, back up its settings, because it has no export button:
 
 1. Open `edge://extensions`, turn on *Developer mode*, open the old extension's options page, right-click it and choose *Inspect*.
 2. In the *Console* tab run the following. It copies the settings (not the master password) to the clipboard:
 
        chrome.storage.sync.get(null, items => copy(JSON.stringify(items)))
 
-3. Paste into a text file, save it as `old-settings.json` and import it on the options page of the new version.
-4. Check that a few sites generate the same passwords as before, then remove the old version.
+3. Paste into a text file and save it as `old-settings.json`. If the new version does not show your profiles, import this file on its options page.
+4. Check that a few sites generate the same passwords as before.
 
 <a name="todo">
 TODO
