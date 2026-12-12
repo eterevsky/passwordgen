@@ -1,6 +1,6 @@
 {
   "name": "Password Generator",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "manifest_version": 3,
   "key": "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCJphH5FwWUMnIYOgfZNduiku/Kds9cuLq7tdfvFH11USz7crnTUQQ/DSXxs3KOLSK6ijMSiT3MAwUEMtI+55uNNb2GuSVJeTPX2pKlSF4Rr/+7HxP+KAjOQ45Y6NaFsfJKiwHjiTIi1YGd0yQxsYuFISIBMTcnTNI+Iyin0mjoXQIDAQAB",
   "minimum_chrome_version": "102",
