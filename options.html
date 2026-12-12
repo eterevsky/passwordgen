@@ -4,6 +4,7 @@
   <meta name="viewport" content="width=device-width">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" media="(max-width: 400px)" href="css/narrow.css">
+  <script src="js/backup.js" type="text/javascript"></script>
   <script src="js/options.js" type="text/javascript"></script>
   <script src="js/profiles.js" type="text/javascript"></script>
   <script src="js/storage.js" type="text/javascript"></script>
@@ -29,8 +30,32 @@
     Store the master password in memory until the browser is closed<br>
     <input type="radio" name="password-storage" id="password-storage-permanent"
            value="permanent">
-    Store the master password in permanent storage (not recommended: it is
-    saved unencrypted on this computer's disk)<br>
+    Store the master password in permanent storage (not recommended)<br>
+
+    <div class="help storage-help">
+      <p><b>Where and how the master password is kept.</b></p>
+      <ul>
+        <li><i>Do not store</i>: only while this window is open.</li>
+        <li><i>Memory</i>: in the browser's memory until the browser is
+        completely shut down (all windows closed and no background process
+        left, e.g. after a restart of the computer). It is never written to
+        disk.</li>
+        <li><i>Permanent storage</i>: written to disk <b>as plain text, not
+        encrypted</b>, and kept after restarts.
+        <span class="extension-only">It is in the browser profile folder, in
+        <kbd>Local Extension Settings/<span id="extension-id">&lt;extension
+        id&gt;</span></kbd>. For Microsoft Edge on Windows that is
+        <kbd>%LOCALAPPDATA%\Microsoft\Edge\User Data\Default\Local Extension
+        Settings\<span class="extension-id-copy">&lt;extension id&gt;</span></kbd>
+        (another profile replaces <kbd>Default</kbd>). It is not synchronized
+        to other computers.</span>
+        <span class="web-only">It is in this browser's local storage for this
+        website.</span>
+        Any program or person that can read these files, a backup copy or a
+        disk that is not encrypted can read the master password and with it
+        generate every password.</li>
+      </ul>
+    </div>
 
     <h2>Profiles</h2>
 
@@ -51,6 +76,14 @@
         <label for="hash-function-sha1">SHA1</label>
       <input type="radio" name="hash-function" value="md5" id="hash-function-md5">
         <label for="hash-function-md5">MD5</label>
+      <input type="radio" name="hash-function" value="pbkdf2-sha256" id="hash-function-pbkdf2-sha256">
+        <label for="hash-function-pbkdf2-sha256">PBKDF2-SHA256</label>
+      <p class="help">PBKDF2-SHA256 is recommended for new profiles: it is
+      deliberately slow, so if one site leaks your password, guessing the master
+      password from it is about 600,000 times harder than with SHA256. It
+      generates different passwords than the other functions, so changing the
+      function of an existing profile changes all of its passwords. MD5 and SHA1
+      remain for compatibility.</p>
 
       <h3>Characters</h3>
       <input type="checkbox" id="characters-upper"> <label for="characters-upper">
@@ -74,6 +107,26 @@
       <input type="range" id="length-range" min="4" max="30" value="8">
       <input type="number" id="length-number" min="4" max="30" value="8">
     </div>
+
+    <h2>Backup</h2>
+
+    <p class="help">Export saves all profiles and the profile and domain chosen
+    for each site to a file, for example to move them to another browser or a
+    new version of the extension. The master password is never exported. The
+    file lists the sites you use, so you can encrypt it with a passphrase.
+    Import replaces the current profiles and site settings and removes stored
+    master passwords.</p>
+
+    <div class="options-block">
+      Passphrase (optional):
+      <input type="password" id="backup-passphrase" size="20"
+             autocomplete="new-password">
+    </div>
+    <button id="backup-export">Export settings</button>
+    <button id="backup-import">Import settings&hellip;</button>
+    <input type="file" id="backup-file" class="hidden"
+           accept=".json,application/json">
+    <div id="backup-status" class="help"></div>
 
     <div id="buttons">
       <button id="button-close">Close</button>

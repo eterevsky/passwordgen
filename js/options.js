@@ -25,6 +25,8 @@ function onProfilesReady() {
       'click', hashChange);
   document.getElementById('hash-function-md5').addEventListener(
       'click', hashChange);
+  document.getElementById('hash-function-pbkdf2-sha256').addEventListener(
+      'click', hashChange);
   document.getElementById('characters-upper').addEventListener(
       'click', characterTypeChange);
   document.getElementById('characters-lower').addEventListener(
@@ -48,6 +50,14 @@ function onProfilesReady() {
   for (var i = 0; i < passwordStorage.length; i++) {
     passwordStorage[i].addEventListener('click', passwordStorageChange);
   }
+
+  document.getElementById('backup-export').addEventListener(
+      'click', exportBackup);
+  document.getElementById('backup-import').addEventListener(
+      'click', function() { document.getElementById('backup-file').click(); });
+  document.getElementById('backup-file').addEventListener(
+      'change', importBackup);
+  showExtensionId();
 
   setPasswordStorage();
   populateProfiles();
@@ -110,6 +120,8 @@ function gatherOptions() {
     profile['hash'] ='sha1';
   if (document.getElementById('hash-function-md5').checked)
     profile['hash'] ='md5';
+  if (document.getElementById('hash-function-pbkdf2-sha256').checked)
+    profile['hash'] = 'pbkdf2-sha256';
 
   profile['custom'] = custom;
 
@@ -264,6 +276,73 @@ function addProfile() {
   populateProfiles();
   selectProfile(profileId);
   document.getElementById('profile-name').focus();
+}
+
+function showExtensionId() {
+  if (CONF !== 'extension')
+    return;
+  document.getElementById('extension-id').textContent = chrome.runtime.id;
+  var copies = document.getElementsByClassName('extension-id-copy');
+  for (var i = 0; i < copies.length; i++)
+    copies[i].textContent = chrome.runtime.id;
+}
+
+function backupStatus(text, isError) {
+  var status = document.getElementById('backup-status');
+  status.textContent = text;
+  status.classList.toggle('error', !!isError);
+}
+
+function exportBackup() {
+  var passphrase = document.getElementById('backup-passphrase').value;
+  backupStatus(passphrase ? 'Encrypting\u2026' : '');
+  readSettings()
+      .then(function(items) {
+        var checked = validateSettings(items);
+        return exportSettings(checked.items, passphrase).then(function(text) {
+          var blob = new Blob([text], {type: 'application/json'});
+          var link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = 'passwordgen-settings-' +
+              new Date().toISOString().substring(0, 10) + '.json';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(function() { URL.revokeObjectURL(link.href); }, 1000);
+          backupStatus('Exported ' + checked.profiles + ' profile(s) and ' +
+                       checked.domains + ' site setting(s)' +
+                       (passphrase ? ', encrypted.' : ', not encrypted.'));
+        });
+      })
+      .catch(function(error) {
+        backupStatus('Export failed: ' + (error.message || error), true);
+      });
+}
+
+function importBackup() {
+  var input = document.getElementById('backup-file');
+  var file = input.files[0];
+  input.value = '';
+  if (!file)
+    return;
+  var passphrase = document.getElementById('backup-passphrase').value;
+  backupStatus('Reading\u2026');
+  file.text()
+      .then(function(text) { return parseSettings(text, passphrase); })
+      .then(function(checked) {
+        if (!confirm('Replace all current profiles and site settings with ' +
+                     checked.profiles + ' profile(s) and ' + checked.domains +
+                     ' site setting(s) from "' + file.name + '"?')) {
+          backupStatus('Import cancelled.');
+          return;
+        }
+        return replaceSettings(checked.items).then(function() {
+          location.reload();
+        });
+      })
+      .catch(function(error) {
+        backupStatus('Import failed: ' + (error.message || error), true);
+      });
 }
 
 window.addEventListener('load', init);
